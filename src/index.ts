@@ -78,9 +78,9 @@ async function listen(server: http.Server, port: number, host: string, attempts 
         };
         server.once("error", onError);
         server.once("listening", onListening);
-        // Bind IPv4 explicitly so Vite's 127.0.0.1:4000 proxy always reaches
-        // this process (avoids dual-stack races on Windows). Production binds
-        // loopback only: the Cloudflare Tunnel is the sole public path.
+        // Bind IPv4 explicitly in local development so Vite's
+        // 127.0.0.1:4000 proxy always reaches this process (avoids dual-stack
+        // races on Windows). Cloud hosts need the public container interface.
         server.listen(port, host);
       });
       return;
@@ -170,9 +170,9 @@ async function start() {
     process.once("SIGBREAK", () => shutdown("SIGBREAK"));
   }
 
-  // The API is always loopback-only. The Cloudflare Tunnel is the sole
-  // public path; development uses the same boundary.
-  const listenHost = "127.0.0.1";
+  // Keep local development loopback-only. Production platforms such as Render
+  // route traffic to the service through its container network interface.
+  const listenHost = env.nodeEnv === "production" ? "0.0.0.0" : "127.0.0.1";
   try {
     await listen(server, env.port, listenHost);
   } catch (err) {
